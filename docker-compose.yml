@@ -1,0 +1,33 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      - PHOTOS_DIRS=/photos
+      - DATA_DIR=/app/data
+      - SAVE_SELFIES=0          # do not persist guests' selfies in production
+    volumes:
+      - ./album:/photos:ro      # event photos (read-only)
+      - ./data:/app/data        # faces.db + generated thumbnails
+      - ./static:/app/static:ro # UI (edit + rsync, no rebuild needed)
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:
